@@ -490,4 +490,42 @@ if(!reduce&&matchMedia('(hover:hover) and (pointer:fine)').matches){
 })();
 </script>
   
+<script>
+(function () {
+  const button = document.getElementById('themeToggle');
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+
+  if (!button) {
+    console.error('Theme button not found');
+    return;
+  }
+
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+
+    try {
+      localStorage.setItem('aurex-theme', theme);
+    } catch (e) {}
+
+    if (icon) icon.textContent = theme === 'dark' ? '☀' : '☾';
+    if (label) label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+  }
+
+  let savedTheme = 'dark';
+
+  try {
+    savedTheme = localStorage.getItem('aurex-theme') || 'dark';
+  } catch (e) {}
+
+  setTheme(savedTheme);
+
+  button.addEventListener('click', function () {
+    const current = document.documentElement.dataset.theme;
+    setTheme(current === 'dark' ? 'light' : 'dark');
+  });
+})();
+</script>
+</body>
+  
 </html>
