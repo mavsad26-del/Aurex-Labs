@@ -1,83 +1,382 @@
+
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090a0b"><title>Aurex Labs — Admin</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0b">
+<title>Aurex Labs — Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#090a0b;--panel:#121416;--line:#292d30;--muted:#9ca3a8;--white:#f4f5f5;--accent:#d8ff75}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.5 Inter,system-ui,sans-serif}
-.wrap{max-width:1050px;margin:auto;padding:28px 18px 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
-h1{font-size:25px;margin:0}h2{font-size:18px;margin:0 0 16px}.muted{color:var(--muted);font-size:13px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
-input,textarea,select{width:100%;background:#0b0d0e;color:white;border:1px solid #343a3e;border-radius:9px;padding:12px;font:inherit;margin:6px 0 13px}
-textarea{min-height:90px;resize:vertical}label{display:block;color:#cbd0d2;font-size:13px}
-button{border:1px solid #444;background:#202528;color:white;padding:10px 15px;border-radius:9px;font:inherit;cursor:pointer}
+:root{color-scheme:dark;--bg:#090a0b;--panel:#131618;--line:#292f32;--muted:#9ba4a8;--white:#f4f6f5;--accent:#d8ff75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font:15px/1.5 system-ui,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:25px 16px 70px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:25px}
+h1{font-size:23px;margin:0}h2{font-size:18px;margin:0 0 15px}
+.muted,small{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin:15px 0}
+input,textarea,select{width:100%;padding:12px;margin:6px 0 14px;background:#090c0d;color:white;border:1px solid #353d40;border-radius:9px;font:inherit}
+textarea{min-height:100px;resize:vertical}
+label{display:block;font-size:13px;color:#cbd1d2}
+button{padding:10px 14px;border:1px solid #41494c;border-radius:9px;background:#202729;color:white;font:inherit;cursor:pointer}
 button.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
-button.danger{border-color:#854747;color:#ffaaaa}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.item{border:1px solid var(--line);padding:13px;border-radius:12px;margin:8px 0}.item strong{display:block}.item small{color:var(--muted)}
-.hidden{display:none!important}.notice{padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);margin:12px 0}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.tabs button.active{border-color:var(--accent);color:var(--accent)}
-@media(max-width:600px){.top{align-items:flex-start;flex-direction:column}.panel{padding:15px}}
-</style></head>
-<body><main class="wrap">
-<header class="top"><div><h1>AUREX LABS <span style="color:#aeb5b8">/ ADMIN</span></h1><div class="muted">Content management dashboard</div></div><button id="logout" class="hidden">ออกจากระบบ</button></header>
-<div id="message" class="notice">กำลังตรวจสอบการตั้งค่า...</div>
-<section id="loginPanel" class="panel hidden"><h2>เข้าสู่ระบบผู้ดูแล</h2>
-<label>อีเมล</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
-<label>รหัสผ่าน</label><input id="password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน">
-<button id="login" class="primary">เข้าสู่ระบบ</button></section>
+button.danger{color:#ffaaaa;border-color:#854747}
+button:disabled{opacity:.5}
+.hidden{display:none!important}
+.notice{padding:12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);margin:12px 0;overflow-wrap:anywhere}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:10px}
+.tabs button{white-space:nowrap}
+.tabs button.active{border-color:var(--accent);color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.item{padding:13px;border:1px solid var(--line);border-radius:11px;margin:10px 0}
+.item strong{display:block;margin-bottom:4px}
+.item img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin:8px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#0b0e0f;border:1px solid var(--line);padding:13px;border-radius:10px}
+.stat b{display:block;font-size:23px;color:var(--accent)}
+.preview{max-width:100%;max-height:180px;display:block;border-radius:9px;margin:8px 0}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+ <div>
+  <h1>AUREX LABS <span style="color:#9ba4a8">/ ADMIN</span></h1>
+  <div class="muted">Content Management System v2</div>
+ </div>
+ <button id="logout" class="hidden">Log out</button>
+</header>
+
+<div id="message" class="notice">Checking configuration...</div>
+
+<section id="loginPanel" class="panel hidden">
+ <h2>Admin Login</h2>
+ <label>Email</label>
+ <input id="email" type="email" autocomplete="username" placeholder="Admin email">
+ <label>Password</label>
+ <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+ <button id="login" class="primary">Sign in</button>
+</section>
+
 <section id="dashboard" class="hidden">
-<div class="panel"><h2>จัดการเนื้อหา</h2><div class="tabs" id="tabs"></div><div id="formArea"></div></div>
-<div class="panel"><h2 id="listTitle">รายการข้อมูล</h2><div id="records"></div></div>
+ <div class="panel">
+  <h2>Overview</h2>
+  <div class="stats" id="stats"></div>
+ </div>
+ <div class="panel">
+  <h2>Manage Content</h2>
+  <div class="tabs" id="tabs"></div>
+  <div id="formArea"></div>
+ </div>
+ <div class="panel">
+  <h2 id="listTitle">Records</h2>
+  <input id="search" type="search" placeholder="Search records...">
+  <div id="records">Loading...</div>
+ </div>
 </section>
 </main>
+
 <script>
 (() => {
 const cfg=window.AUREX_CONFIG||{};
-const msg=document.getElementById('message');
-const loginPanel=document.getElementById('loginPanel'),dashboard=document.getElementById('dashboard');
-if(!window.supabase||!cfg.SUPABASE_URL||cfg.SUPABASE_URL.includes('ใส่_')||!cfg.SUPABASE_ANON_KEY||cfg.SUPABASE_ANON_KEY.includes('ใส่_')){
- msg.textContent='ยังไม่ได้ตั้งค่า Supabase: เปิด config.js แล้วใส่ Project URL และ publishable/anon key ก่อน';
- loginPanel.classList.remove('hidden');document.getElementById('login').disabled=true;return;
+const $=id=>document.getElementById(id);
+const msg=$('message');
+const loginPanel=$('loginPanel');
+const dashboard=$('dashboard');
+
+if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||
+cfg.SUPABASE_URL.includes('ใส่_')||cfg.SUPABASE_ANON_KEY.includes('ใส่_')){
+ msg.textContent='Supabase configuration missing. Check config.js.';
+ loginPanel.classList.remove('hidden');
+ $('login').disabled=true;
+ return;
 }
+
 const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+const bucket='aurex-assets';
+
 const definitions={
- news:{label:'News',fields:[['title','หัวข้อข่าว','text',true],['summary','สรุปสั้น','textarea'],['content','เนื้อหา','textarea'],['image_url','URL รูปภาพ','url'],['published','เผยแพร่','checkbox']]},
- projects:{label:'Projects',fields:[['title','ชื่อโปรเจกต์','text',true],['description','รายละเอียด','textarea'],['status','สถานะ','select',['In Development','Alpha','Beta','Released','Paused']],['category','ประเภท','text'],['image_url','URL รูปภาพ','url'],['published','เผยแพร่','checkbox']]},
- status_updates:{label:'Status',fields:[['title','หัวข้อ','text',true],['status','สถานะ','select',['In Progress','Completed','Planned','On Hold']],['details','รายละเอียด','textarea'],['published','เผยแพร่','checkbox']]},
- images:{label:'Images',fields:[['title','ชื่อภาพ','text',true],['image_url','URL รูปภาพ','url',true],['alt_text','คำอธิบายภาพ','text'],['published','เผยแพร่','checkbox']]},
- team:{label:'Team',fields:[['name','ชื่อสมาชิก','text',true],['role','ตำแหน่ง','text'],['bio','ประวัติย่อ','textarea'],['image_url','URL รูปภาพ','url'],['published','เผยแพร่','checkbox']]}
+ news:{label:'News',fields:[
+  ['title','Title','text',true],
+  ['content','Content','textarea'],
+  ['image_url','Image URL','url'],
+  ['published','Published','checkbox']
+ ]},
+ projects:{label:'Projects',fields:[
+  ['title','Project name','text',true],
+  ['description','Description','textarea'],
+  ['status','Status','select',['In Development','Alpha','Beta','Released','Paused']],
+  ['image_url','Image URL','url'],
+  ['published','Published','checkbox']
+ ]},
+ status_updates:{label:'Status',fields:[
+  ['title','Title','text',true],
+  ['description','Description','textarea'],
+  ['status','Status','select',['In Progress','Completed','Planned','On Hold']],
+  ['published','Published','checkbox']
+ ]},
+ images:{label:'Images',fields:[
+  ['title','Image title','text',true],
+  ['image_url','Image URL','url',true],
+  ['category','Category','text'],
+  ['published','Published','checkbox']
+ ]},
+ team:{label:'Team',fields:[
+  ['name','Member name','text',true],
+  ['role','Role','text'],
+  ['avatar_url','Avatar URL','url'],
+  ['published','Published','checkbox']
+ ]}
 };
+
 let current='news';
-const tabs=document.getElementById('tabs'),formArea=document.getElementById('formArea'),records=document.getElementById('records');
-function showMessage(t){msg.textContent=t}
-function renderTabs(){tabs.innerHTML='';Object.entries(definitions).forEach(([key,d])=>{let b=document.createElement('button');b.textContent=d.label;b.className=key===current?'active':'';b.onclick=()=>{current=key;renderTabs();renderForm();loadRecords()};tabs.append(b)})}
-function renderForm(){let d=definitions[current];formArea.innerHTML='';let form=document.createElement('form');form.className='grid';
-d.fields.forEach(([key,label,type,extra])=>{let wrap=document.createElement('div');let l=document.createElement('label');l.textContent=label;wrap.append(l);
-let el;
-if(type==='textarea'){el=document.createElement('textarea')}
-else if(type==='select'){el=document.createElement('select');extra.forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;el.append(o)})}
-else if(type==='checkbox'){el=document.createElement('input');el.type='checkbox';el.checked=true;el.style.width='auto'}
-else{el=document.createElement('input');el.type=type;el.required=!!extra}
-el.name=key;wrap.append(el);form.append(wrap)});
-let submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='บันทึกข้อมูล';form.append(submit);
-form.onsubmit=async e=>{e.preventDefault();let data={};d.fields.forEach(([k,,type])=>{let el=form.elements[k];data[k]=type==='checkbox'?el.checked:el.value});const {error}=await client.from(current).insert(data);if(error){showMessage('บันทึกไม่สำเร็จ: '+error.message);return}form.reset();showMessage('บันทึกข้อมูลแล้ว');loadRecords()};
-formArea.append(form)}
-async function loadRecords(){document.getElementById('listTitle').textContent='รายการ '+definitions[current].label;records.textContent='กำลังโหลด...';
-const {data,error}=await client.from(current).select('*').order('created_at',{ascending:false}).limit(50);
-if(error){records.textContent='โหลดไม่สำเร็จ: '+error.message;return}
-records.innerHTML='';if(!data.length){records.textContent='ยังไม่มีข้อมูล';return}
-data.forEach(item=>{let box=document.createElement('div');box.className='item';let title=document.createElement('strong');title.textContent=item.title||item.name||'(ไม่มีชื่อ)';let sub=document.createElement('small');sub.textContent=(item.status||'')+' · '+(item.published?'เผยแพร่':'ฉบับร่าง');let del=document.createElement('button');del.className='danger';del.textContent='ลบ';del.style.marginTop='10px';del.onclick=async()=>{if(!confirm('ยืนยันลบรายการนี้?'))return;let {error}=await client.from(current).delete().eq('id',item.id);if(error)showMessage('ลบไม่สำเร็จ: '+error.message);else{showMessage('ลบข้อมูลแล้ว');loadRecords()}};box.append(title,sub,document.createElement('br'),del);records.append(box)})}
-async function enter(session){if(!session){loginPanel.classList.remove('hidden');dashboard.classList.add('hidden');document.getElementById('logout').classList.add('hidden');return}
-const {data,error}=await client.from('admin_users').select('user_id').eq('user_id',session.user.id).maybeSingle();
-if(error||!data){await client.auth.signOut();showMessage('บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin');loginPanel.classList.remove('hidden');return}
-loginPanel.classList.add('hidden');dashboard.classList.remove('hidden');document.getElementById('logout').classList.remove('hidden');showMessage('เข้าสู่ระบบแล้ว');renderTabs();renderForm();loadRecords()}
-document.getElementById('login').disabled=false;
-document.getElementById('login').onclick=async()=>{let email=document.getElementById('email').value,password=document.getElementById('password').value;let {data,error}=await client.auth.signInWithPassword({email,password});if(error){showMessage('เข้าสู่ระบบไม่สำเร็จ: '+error.message);return}enter(data.session)};
-document.getElementById('logout').onclick=async()=>{await client.auth.signOut();location.reload()};
-client.auth.getSession().then(({data})=>enter(data.session));
+let editingId=null;
+let allRecords=[];
+
+function notice(text){msg.textContent=text}
+function safeText(value){return value==null?'':String(value)}
+
+function make(tag,attrs={},text=''){
+ const el=document.createElement(tag);
+ Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+ if(text)el.textContent=text;
+ return el;
+}
+
+function renderTabs(){
+ $('tabs').innerHTML='';
+ Object.entries(definitions).forEach(([key,d])=>{
+  const b=make('button',{},d.label);
+  if(key===current)b.className='active';
+  b.onclick=()=>{
+   current=key;editingId=null;
+   renderTabs();renderForm();loadRecords();
+  };
+  $('tabs').append(b);
+ });
+}
+
+function renderForm(record=null){
+ const d=definitions[current];
+ const form=make('form',{class:'grid'});
+ $('formArea').innerHTML='';
+ d.fields.forEach(([key,label,type,extra])=>{
+  const wrap=make('div');
+  wrap.append(make('label',{},label));
+  let el;
+  if(type==='textarea')el=make('textarea');
+  else if(type==='select'){
+   el=make('select');
+   extra.forEach(v=>el.append(make('option',{value:v},v)));
+  }else if(type==='checkbox'){
+   el=make('input',{type:'checkbox'});
+   el.style.width='auto';
+  }else{
+   el=make('input',{type});
+   if(extra===true)el.required=true;
+  }
+  el.name=key;
+  if(type==='checkbox')el.checked=record?!!record[key]:true;
+  else el.value=record?safeText(record[key]):'';
+  wrap.append(el);
+  form.append(wrap);
+ });
+
+ const uploadWrap=make('div');
+ uploadWrap.append(make('label',{},'Upload image (optional)'));
+ const file=make('input',{type:'file',accept:'image/*'});
+ uploadWrap.append(file);
+ const preview=make('img',{class:'preview hidden',alt:'Image preview'});
+ uploadWrap.append(preview);
+ file.onchange=()=>{
+  const f=file.files[0];
+  if(f){
+   preview.src=URL.createObjectURL(f);
+   preview.classList.remove('hidden');
+  }
+ };
+ form.append(uploadWrap);
+
+ const submit=make('button',{type:'submit',class:'primary'},editingId?'Save changes':'Add record');
+ const cancel=make('button',{type:'button'},'Cancel');
+ cancel.onclick=()=>{editingId=null;renderForm()};
+ const buttons=make('div',{class:'actions'});
+ buttons.append(submit);
+ if(editingId)buttons.append(cancel);
+ form.append(buttons);
+
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  submit.disabled=true;
+  notice('Saving...');
+
+  const data={};
+  d.fields.forEach(([key,,type])=>{
+   const el=form.elements[key];
+   data[key]=type==='checkbox'?el.checked:el.value.trim();
+  });
+
+  const selected=file.files[0];
+  if(selected){
+   if(!selected.type.startsWith('image/')){
+    notice('Please select an image file.');
+    submit.disabled=false;return;
+   }
+   if(selected.size>5*1024*1024){
+    notice('Image must be 5 MB or smaller.');
+    submit.disabled=false;return;
+   }
+   const ext=(selected.name.split('.').pop()||'jpg').replace(/[^a-zA-Z0-9]/g,'');
+   const path=current+'/'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await client.storage.from(bucket).upload(path,selected,{upsert:false});
+   if(uploadError){
+    notice('Image upload failed: '+uploadError.message);
+    submit.disabled=false;return;
+   }
+   const {data:publicData}=client.storage.from(bucket).getPublicUrl(path);
+   const imageField=current==='team'?'avatar_url':'image_url';
+   if(d.fields.some(f=>f[0]===imageField))data[imageField]=publicData.publicUrl;
+  }
+
+  let result;
+  if(editingId){
+   result=await client.from(current).update(data).eq('id',editingId);
+  }else{
+   result=await client.from(current).insert(data);
+  }
+
+  if(result.error){
+   notice('Save failed: '+result.error.message);
+  }else{
+   notice(editingId?'Changes saved.':'Record added successfully.');
+   editingId=null;renderForm();await loadRecords();await loadStats();
+  }
+  submit.disabled=false;
+ };
+ $('formArea').append(form);
+}
+
+function editRecord(item){
+ editingId=item.id;
+ renderForm(item);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function deleteRecord(item){
+ if(!confirm('Delete this record permanently?'))return;
+ const {error}=await client.from(current).delete().eq('id',item.id);
+ if(error)notice('Delete failed: '+error.message);
+ else{notice('Record deleted.');await loadRecords();await loadStats()}
+}
+
+function displayRecords(){
+ const q=$('search').value.toLowerCase();
+ $('records').innerHTML='';
+ const filtered=allRecords.filter(item=>
+  Object.values(item).some(v=>safeText(v).toLowerCase().includes(q))
+ );
+ if(!filtered.length){$('records').textContent='No records found.';return}
+
+ filtered.forEach(item=>{
+  const box=make('div',{class:'item'});
+  const title=make('strong',{},item.title||item.name||'Untitled');
+  const sub=make('small',{},(item.status||'')+' · '+(item.published?'Published':'Draft'));
+  box.append(title,sub);
+
+  const imageUrl=item.image_url||item.avatar_url;
+  if(imageUrl){
+   const img=make('img',{src:imageUrl,alt:item.title||item.name||'Image'});
+   img.onerror=()=>img.remove();
+   box.append(img);
+  }
+
+  const actions=make('div',{class:'actions'});
+  const edit=make('button',{},'Edit');
+  edit.onclick=()=>editRecord(item);
+  const del=make('button',{class:'danger'},'Delete');
+  del.onclick=()=>deleteRecord(item);
+  actions.append(edit,del);
+  box.append(actions);
+  $('records').append(box);
+ });
+}
+
+async function loadRecords(){
+ $('listTitle').textContent=definitions[current].label+' Records';
+ $('records').textContent='Loading...';
+ const {data,error}=await client.from(current).select('*').order('created_at',{ascending:false}).limit(100);
+ if(error){$('records').textContent='Load failed: '+error.message;return}
+ allRecords=data||[];
+ displayRecords();
+}
+
+$('search').addEventListener('input',displayRecords);
+
+async function loadStats(){
+ const keys=Object.keys(definitions);
+ const results=await Promise.all(keys.map(k=>client.from(k).select('id',{count:'exact',head:true})));
+ $('stats').innerHTML='';
+ keys.forEach((k,i)=>{
+  const box=make('div',{class:'stat'});
+  box.append(make('b',{},String(results[i].count??'—')));
+  box.append(make('span',{},definitions[k].label));
+  $('stats').append(box);
+ });
+}
+
+async function enter(session){
+ if(!session){
+  loginPanel.classList.remove('hidden');
+  dashboard.classList.add('hidden');
+  $('logout').classList.add('hidden');
+  return;
+ }
+ notice('Checking administrator permissions...');
+ const {data,error}=await client.from('admin_users')
+  .select('user_id').eq('user_id',session.user.id).maybeSingle();
+ if(error||!data){
+  await client.auth.signOut();
+  notice('This account is not authorized as an administrator.');
+  loginPanel.classList.remove('hidden');
+  dashboard.classList.add('hidden');
+  return;
+ }
+ loginPanel.classList.add('hidden');
+ dashboard.classList.remove('hidden');
+ $('logout').classList.remove('hidden');
+ notice('Signed in as administrator.');
+ renderTabs();renderForm();
+ await loadRecords();await loadStats();
+}
+
+$('login').onclick=async()=>{
+ const email=$('email').value.trim();
+ const password=$('password').value;
+ if(!email||!password){notice('Enter your email and password.');return}
+ $('login').disabled=true;
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ $('login').disabled=false;
+ if(error){notice('Login failed: '+error.message);return}
+ await enter(data.session);
+};
+
+$('logout').onclick=async()=>{
+ await client.auth.signOut();
+ location.reload();
+};
+
+client.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT')enter(null);
+});
+client.auth.getSession().then(({data,error})=>{
+ if(error)notice('Session error: '+error.message);
+ enter(data.session);
+});
 })();
-</script></body></html>
+</script>
+</body>
+</html>
