@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0b"><title>Aurex Labs — Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090a0b;--panel:#121416;--line:#292d30;--muted:#9ca3a8;--white:#f4f5f5;--accent:#d8ff75}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:28px 18px 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
+h1{font-size:25px;margin:0}h2{font-size:18px;margin:0 0 16px}.muted{color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+input,textarea,select{width:100%;background:#0b0d0e;color:white;border:1px solid #343a3e;border-radius:9px;padding:12px;font:inherit;margin:6px 0 13px}
+textarea{min-height:90px;resize:vertical}label{display:block;color:#cbd0d2;font-size:13px}
+button{border:1px solid #444;background:#202528;color:white;padding:10px 15px;border-radius:9px;font:inherit;cursor:pointer}
+button.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+button.danger{border-color:#854747;color:#ffaaaa}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.item{border:1px solid var(--line);padding:13px;border-radius:12px;margin:8px 0}.item strong{display:block}.item small{color:var(--muted)}
+.hidden{display:none!important}.notice{padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);margin:12px 0}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.tabs button.active{border-color:var(--accent);color:var(--accent)}
+@media(max-width:600px){.top{align-items:flex-start;flex-direction:column}.panel{padding:15px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><h1>AUREX LABS <span style="color:#aeb5b8">/ ADMIN</span></h1><div class="muted">Content management dashboard</div></div><button id="logout" class="hidden">ออกจากระบบ</button></header>
+<div id="message" class="notice">กำลังตรวจสอบการตั้งค่า...</div>
+<section id="loginPanel" class="panel hidden"><h2>เข้าสู่ระบบผู้ดูแล</h2>
+<label>อีเมล</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+<label>รหัสผ่าน</label><input id="password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน">
+<button id="login" class="primary">เข้าสู่ระบบ</button></section>
+<section id="dashboard" class="hidden">
+<div class="panel"><h2>จัดการเนื้อหา</h2><div class="tabs" id="tabs"></div><div id="formArea"></div></div>
+<div class="panel"><h2 id="listTitle">รายการข้อมูล</h2><div id="records"></div></div>
+</section>
+</main>
+<script>
+(() => {
+const cfg=window.AUREX_CONFIG||{};
+const msg=document.getElementById('message');
+const loginPanel=document.getElementById('loginPanel'),dashboard=document.getElementById('dashboard');
+if(!window.supabase||!cfg.SUPABASE_URL||cfg.SUPABASE_URL.includes('ใส่_')||!cfg.SUPABASE_ANON_KEY||cfg.SUPABASE_ANON_KEY.includes('ใส่_')){
+ msg.textContent='ยังไม่ได้ตั้งค่า Supabase: เปิด config.js แล้วใส่ Project URL และ publishable/anon key ก่อน';
+ loginPanel.classList.remove('hidden');document.getElementById('login').disabled=true;return;
+}
+const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+const definitions={
+ news:{label:'News',fields:[['title','หัวข้อข่าว','text',true],['summary','สรุปสั้น','textarea'],['content','เนื้อหา','textarea'],['image_url','URL รูปภาพ','url'],['published','เผยแพร่','checkbox']]},
+ projects:{label:'Projects',fields:[['title','ชื่อโปรเจกต์','text',true],['description','รายละเอียด','textarea'],['status','สถานะ','select',['In Development','Alpha','Beta','Released','Paused']],['category','ประเภท','text'],['image_url','URL รูปภาพ','url'],['published','เผยแพร่','checkbox']]},
+ status_updates:{label:'Status',fields:[['title','หัวข้อ','text',true],['status','สถานะ','select',['In Progress','Completed','Planned','On Hold']],['details','รายละเอียด','textarea'],['published','เผยแพร่','checkbox']]},
+ images:{label:'Images',fields:[['title','ชื่อภาพ','text',true],['image_url','URL รูปภาพ','url',true],['alt_text','คำอธิบายภาพ','text'],['published','เผยแพร่','checkbox']]},
+ team:{label:'Team',fields:[['name','ชื่อสมาชิก','text',true],['role','ตำแหน่ง','text'],['bio','ประวัติย่อ','textarea'],['image_url','URL รูปภาพ','url'],['published','เผยแพร่','checkbox']]}
+};
+let current='news';
+const tabs=document.getElementById('tabs'),formArea=document.getElementById('formArea'),records=document.getElementById('records');
+function showMessage(t){msg.textContent=t}
+function renderTabs(){tabs.innerHTML='';Object.entries(definitions).forEach(([key,d])=>{let b=document.createElement('button');b.textContent=d.label;b.className=key===current?'active':'';b.onclick=()=>{current=key;renderTabs();renderForm();loadRecords()};tabs.append(b)})}
+function renderForm(){let d=definitions[current];formArea.innerHTML='';let form=document.createElement('form');form.className='grid';
+d.fields.forEach(([key,label,type,extra])=>{let wrap=document.createElement('div');let l=document.createElement('label');l.textContent=label;wrap.append(l);
+let el;
+if(type==='textarea'){el=document.createElement('textarea')}
+else if(type==='select'){el=document.createElement('select');extra.forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;el.append(o)})}
+else if(type==='checkbox'){el=document.createElement('input');el.type='checkbox';el.checked=true;el.style.width='auto'}
+else{el=document.createElement('input');el.type=type;el.required=!!extra}
+el.name=key;wrap.append(el);form.append(wrap)});
+let submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='บันทึกข้อมูล';form.append(submit);
+form.onsubmit=async e=>{e.preventDefault();let data={};d.fields.forEach(([k,,type])=>{let el=form.elements[k];data[k]=type==='checkbox'?el.checked:el.value});const {error}=await client.from(current).insert(data);if(error){showMessage('บันทึกไม่สำเร็จ: '+error.message);return}form.reset();showMessage('บันทึกข้อมูลแล้ว');loadRecords()};
+formArea.append(form)}
+async function loadRecords(){document.getElementById('listTitle').textContent='รายการ '+definitions[current].label;records.textContent='กำลังโหลด...';
+const {data,error}=await client.from(current).select('*').order('created_at',{ascending:false}).limit(50);
+if(error){records.textContent='โหลดไม่สำเร็จ: '+error.message;return}
+records.innerHTML='';if(!data.length){records.textContent='ยังไม่มีข้อมูล';return}
+data.forEach(item=>{let box=document.createElement('div');box.className='item';let title=document.createElement('strong');title.textContent=item.title||item.name||'(ไม่มีชื่อ)';let sub=document.createElement('small');sub.textContent=(item.status||'')+' · '+(item.published?'เผยแพร่':'ฉบับร่าง');let del=document.createElement('button');del.className='danger';del.textContent='ลบ';del.style.marginTop='10px';del.onclick=async()=>{if(!confirm('ยืนยันลบรายการนี้?'))return;let {error}=await client.from(current).delete().eq('id',item.id);if(error)showMessage('ลบไม่สำเร็จ: '+error.message);else{showMessage('ลบข้อมูลแล้ว');loadRecords()}};box.append(title,sub,document.createElement('br'),del);records.append(box)})}
+async function enter(session){if(!session){loginPanel.classList.remove('hidden');dashboard.classList.add('hidden');document.getElementById('logout').classList.add('hidden');return}
+const {data,error}=await client.from('admin_users').select('user_id').eq('user_id',session.user.id).maybeSingle();
+if(error||!data){await client.auth.signOut();showMessage('บัญชีนี้ยังไม่ได้รับสิทธิ์ Admin');loginPanel.classList.remove('hidden');return}
+loginPanel.classList.add('hidden');dashboard.classList.remove('hidden');document.getElementById('logout').classList.remove('hidden');showMessage('เข้าสู่ระบบแล้ว');renderTabs();renderForm();loadRecords()}
+document.getElementById('login').disabled=false;
+document.getElementById('login').onclick=async()=>{let email=document.getElementById('email').value,password=document.getElementById('password').value;let {data,error}=await client.auth.signInWithPassword({email,password});if(error){showMessage('เข้าสู่ระบบไม่สำเร็จ: '+error.message);return}enter(data.session)};
+document.getElementById('logout').onclick=async()=>{await client.auth.signOut();location.reload()};
+client.auth.getSession().then(({data})=>enter(data.session));
+})();
+</script></body></html>
