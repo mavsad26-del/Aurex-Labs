@@ -1,4 +1,3 @@
-
 // AUREX LABS - SUPABASE CONFIG
 
 window.AUREX_CONFIG = {
