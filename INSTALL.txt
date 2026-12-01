@@ -1,0 +1,31 @@
+AUREX LABS — CINEMATIC INTRO ADD-ON
+
+This add-on preserves your existing index.html and reuses the two existing
+embedded logo images in the navbar:
+.site-header .brand .word
+.site-header .brand .mono
+
+UPLOAD THESE TWO FILES TO THE ROOT OF YOUR GitHub REPOSITORY:
+- aurex-intro.css
+- aurex-intro.js
+
+THEN MAKE TWO SMALL INSERTIONS IN index.html:
+
+1) Inside <head>, immediately before </head>, add:
+<link rel="stylesheet" href="aurex-intro.css">
+
+2) Near the bottom of index.html, immediately before </body>, add:
+<script src="aurex-intro.js"></script>
+
+Do not delete or replace any existing CSS, scripts, Supabase code, HTML,
+or logo Base64 data.
+
+The animation sequence is:
+- Aurex Labs wordmark fades in at screen center
+- Wordmark fades into the AL monogram
+- Welcome appears beneath AL
+- AL flies to the actual navbar logo position
+- The overlay fades away and reveals the website
+
+If the existing navbar logo class names have changed, this add-on will
+not start; keep the current .brand .word and .brand .mono classes.
